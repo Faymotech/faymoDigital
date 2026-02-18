@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "BankingRN",
-    "slug": "BankingRN",
+    "name": "FAYMO-MBanking",
+    "slug": "faymo-mbanking",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
