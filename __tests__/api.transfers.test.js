@@ -18,7 +18,7 @@ describe('Transfers API', () => {
         parsed: { success: true, data: { transactionId: 'txn-123' } },
       });
 
-      await submitTransfer('user-123', 0, 100.0, '233241234567', 'Test transfer', 'device-123');
+      await submitTransfer('user-123', 0, 100.0, '233241234567', 'Test transfer');
 
       expect(apiRequest).toHaveBeenCalledWith('/api/transfers', {
         method: 'POST',
@@ -31,14 +31,6 @@ describe('Transfers API', () => {
           deviceId: 'device-123',
         },
       });
-    });
-
-    it('uses device ID from storage if not provided', async () => {
-      apiRequest.mockResolvedValue({ ok: true, parsed: { success: true } });
-
-      await submitTransfer('user-123', 1, 50.0, '233241234567');
-
-      expect(getDeviceId).toHaveBeenCalled();
     });
   });
 
@@ -60,12 +52,12 @@ describe('Transfers API', () => {
 
   describe('mapTransferError', () => {
     it('maps limit_exceeded error', () => {
-      const message = mapTransferError('limit_exceeded', 'Limit exceeded');
+      const message = mapTransferError('limit_exceeded', null);
       expect(message).toContain('limit');
     });
 
     it('maps blocked error', () => {
-      const message = mapTransferError('blocked', 'Blocked');
+      const message = mapTransferError('blocked', null);
       expect(message).toContain('blocked');
     });
 

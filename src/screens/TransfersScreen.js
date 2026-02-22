@@ -16,6 +16,7 @@ import {
   TRANSFER_TYPES,
   mapTransferError,
 } from '../api/transfers';
+import { getAccountSummary } from '../api/accounts';
 import { getDeviceId } from '../storage/deviceId';
 
 const STEPS = { form: 1, disclosure: 2, confirm: 3, result: 4 };
@@ -31,22 +32,27 @@ export default function TransfersScreen() {
   const [history, setHistory] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [account, setAccount] = useState(null);
 
   const typeInfo = TRANSFER_TYPES[typeIndex] ?? TRANSFER_TYPES[0];
   const typeValue = typeInfo.value;
   const fee = 0;
   const totalDebit = (parseFloat(amount) || 0) + fee;
 
-  const loadHistory = useCallback(async () => {
+  const loadHistoryAndAccount = useCallback(async () => {
     if (!user?.id) return;
+    const accRes = await getAccountSummary();
+    if (!accRes._logout && accRes.ok && accRes.parsed) {
+      setAccount(accRes.parsed);
+    }
     const res = await getTransferHistory(user.id, 10);
     if (res._logout) return;
     if (res.parsed?.data && Array.isArray(res.parsed.data)) setHistory(res.parsed.data);
   }, [user?.id]);
 
   React.useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+    loadHistoryAndAccount();
+  }, [loadHistoryAndAccount]);
 
   const reset = () => {
     setStep(STEPS.form);
@@ -59,23 +65,25 @@ export default function TransfersScreen() {
 
   const handleConfirmSubmit = async () => {
     if (!user?.id) return;
+    if (!account?.accountId) {
+      Alert.alert('Error', 'Account details could not be found.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const deviceId = await getDeviceId();
       const res = await submitTransfer(
         user.id,
         typeValue,
         parseFloat(amount) || 0,
         recipient.trim(),
-        details.trim(),
-        deviceId
+        details ? details.trim() : undefined
       );
       if (res._logout) return;
-      if (res.ok && res.parsed?.success && res.parsed?.data) {
-        setResult(res.parsed.data);
+      if (res.ok && res.parsed) {
+        setResult(res.parsed);
         setStep(STEPS.result);
-        loadHistory();
+        loadHistoryAndAccount();
       } else {
         const msg = mapTransferError(res.data?.error, res.parsed?.message || res.data?.message);
         setError(msg);
@@ -96,13 +104,9 @@ export default function TransfersScreen() {
         <Text style={styles.title}>Receipt</Text>
         <View style={styles.receipt}>
           <Text style={styles.receiptLabel}>Reference</Text>
-          <Text style={styles.receiptValue}>{result.referenceNumber || result.transactionId || '—'}</Text>
-          <Text style={styles.receiptLabel}>Amount</Text>
-          <Text style={styles.receiptValue}>GHS {Number(result.amount).toFixed(2)}</Text>
-          <Text style={styles.receiptLabel}>Recipient</Text>
-          <Text style={styles.receiptValue}>{result.recipient || '—'}</Text>
+          <Text style={styles.receiptValue}>{result.cbsReferenceNumber || '—'}</Text>
           <Text style={styles.receiptLabel}>Status</Text>
-          <Text style={styles.receiptValue}>{result.status || '—'}</Text>
+          <Text style={styles.receiptValue}>{result.finalStatus || '—'}</Text>
           {result.message ? <Text style={styles.receiptMessage}>{result.message}</Text> : null}
         </View>
         <TouchableOpacity style={styles.primaryButton} onPress={reset}>

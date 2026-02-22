@@ -14,14 +14,15 @@ export const TRANSFER_TYPES = [
  * Submit transfer: POST /api/transfers
  * Body: userId, type, amount, recipient, details?, deviceId?
  */
-export async function submitTransfer(userId, type, amount, recipient, details = '', deviceId = null) {
+export async function submitTransfer(userId, type, amount, recipient, details) {
+  const deviceId = await getDeviceId();
   const body = {
     userId,
-    type: Number(type),
+    type,
     amount: Number(amount),
     recipient: String(recipient).trim(),
-    details: details || undefined,
-    deviceId: deviceId || undefined,
+    details: details ? String(details).trim() : undefined,
+    deviceId,
   };
   const res = await apiRequest('/api/transfers', { method: 'POST', body });
   if (res._logout) return res;
